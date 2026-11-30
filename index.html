@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Клавиатура Бога - VK Игры</title>
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            user-select: none;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 8px;
+            border-radius: 10px;
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .clicker-btn {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .clicker-btn:active {
+            transform: scale(0.95);
+        }
+
+        .clicker-btn.power-active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 10px 40px rgba(245, 87, 108, 0.6); }
+            50% { box-shadow: 0 10px 60px rgba(245, 87, 108, 0.9); }
+        }
+
+        .power-word {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            font-size: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .power-word.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: glow 1s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(245, 87, 108, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(245, 87, 108, 0.8); }
+        }
+
+        .floating-number {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffd700;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+        }
+
+        @keyframes floatUp {
+            to {
+                transform: translateY(-100px);
+                opacity: 0;
+            }
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.5);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            flex: 1;
+            min-width: 60px;
+            padding: 10px 5px;
+            text-align: center;
+            font-size: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+            background: none;
+            color: #fff;
+        }
+
+        .nav-tab.active {
+            background: rgba(102, 126, 234, 0.3);
+        }
+
+        .nav-tab-icon {
+            font-size: 20px;
+            margin-bottom: 3px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            padding: 20px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .item-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 10px;
+        }
+
+        .item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-name {
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .item-desc {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .item-level {
+            font-size: 12px;
+            color: #667eea;
+            margin-top: 3px;
+        }
+
+        .buy-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 20px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .buy-btn:active {
+            transform: scale(0.95);
+        }
+
+        .buy-btn:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            cursor: not-allowed;
+        }
+
+        .vk-buttons {
+            position: fixed;
+            bottom: 80px;
+            right: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .vk-btn {
+            background: #4c75a3;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 25px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(76, 117, 163, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .vk-btn.ad-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .vk-btn:active {
+            transform: scale(0.95);
+        }
+
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .skin-preview {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            margin-right: 10px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 25px;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            font-size: 14px;
+            border: 1px solid rgba(102, 126, 234, 0.5);
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .ad-banner {
+            position: fixed;
+            bottom: 60px;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 10px;
+            text-align: center;
+            display: none;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 99;
+        }
+
+        .ad-banner.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Загрузка игры...</div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="app">
+        <div class="header">
+            <div class="stats">
+                <div class="stat-item">
+                    <span>⚡</span>
+                    <span id="clicks">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>/с</span>
+                    <span id="per-second">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>💎</span>
+                    <span id="gems">0</span>
+                </div>
+            </div>
+            <div class="stats">
+                <div class="stat-item">
+                    <span>🌍</span>
+                    <span id="world">1</span>
+                </div>
+                <div class="stat-item">
+                    <span>🔄</span>
+                    <span id="prestige">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-area">
+            <div id="clicker" class="clicker-btn">⌨️</div>
+            <div id="power-word" class="power-word">
+                ✦ СЛОВО СИЛЫ: ×1 ✦
+            </div>
+        </div>
+
+        <div class="vk-buttons">
+            <button id="ad-btn" class="vk-btn ad-btn">
+                <span>🎬</span>
+                <span>Реклама</span>
+            </button>
+            <button id="share-btn" class="vk-btn">
+                <span>📢</span>
+                <span>Друзьям</span>
+            </button>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="clicker">
+                <div class="nav-tab-icon">⌨️</div>
+                <div>Клик</div>
+            </button>
+            <button class="nav-tab" data-tab="pets">
+                <div class="nav-tab-icon">🐾</div>
+                <div>Питомцы</div>
+            </button>
+            <button class="nav-tab" data-tab="upgrades">
+                <div class="nav-tab-icon">⬆️</div>
+                <div>Улучшения</div>
+            </button>
+            <button class="nav-tab" data-tab="worlds">
+                <div class="nav-tab-icon">🌍</div>
+                <div>Миры</div>
+            </button>
+            <button class="nav-tab" data-tab="prestige">
+                <div class="nav-tab-icon">🔄</div>
+                <div>Престиж</div>
+            </button>
+            <button class="nav-tab" data-tab="skins">
+                <div class="nav-tab-icon">🎨</div>
+                <div>Скины</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальные окна -->
+    <div id="pets-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🐾 Питомцы</div>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div id="pets-list" class="item-list"></div>
+        </div>
+    </div>
+
+    <div id="upgrades-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⬆️ Улучшения</div>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div id="upgrades-list" class="item-list"></div>
+        </div>
+    </div>
+
+    <div id="worlds-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🌍 Миры</div>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div id="worlds-list" class="item-list"></div>
+        </div>
+    </div>
+
+    <div id="prestige-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🔄 Престиж</div>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div id="prestige-info"></div>
+        </div>
+    </div>
+
+    <div id="skins-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🎨 Скины</div>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div id="skins-list" class="item-list"></div>
+        </div>
+    </div>
+
+    <div id="ad-banner" class="ad-banner">
+        🎬 Посмотреть рекламу за бонус?
+    </div>
+
+    <script>
+        // ============================================
+        // ID приложения VK (Клавиатура Бога)
+        // ============================================
+        const VK_APP_ID = '54933085';
+
+        // Инициализация VK Bridge
+        let vkBridge = null;
+        let userId = null;
+        let isVK = false;
+
+        // Проверка, запущена ли игра в VK
+        async function initVK() {
+            try {
+                if (window.vkBridge) {
+                    vkBridge = window.vkBridge;
+                    await vkBridge.send('VKWebAppInit');
+                    
+                    // Получаем информацию о пользователе
+                    try {
+                        const userInfo = await vkBridge.send('VKWebAppGetUserInfo');
+                        userId = userInfo.id;
+                        console.log('VK user:', userId);
+                    } catch (e) {
+                        console.log('User info not available');
+                    }
+                    
+                    isVK = true;
+                    
+                    // Настраиваем интерфейс
+                    try {
+                        await vkBridge.send('VKWebAppSetViewSettings', {
+                            status_bar_style: 'light',
+                            action_bar_color: '#1a1a2e',
+                            navigation_bar_color: '#1a1a2e'
+                        });
+                    } catch (e) {}
+                    
+                    showToast('✅ VK подключен');
+                }
+            } catch (error) {
+                console.log('Not in VK environment:', error);
+                isVK = false;
+            }
+        }
+
+        // Показ тоста
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // Показ рекламы с вознаграждением
+        async function showRewardedAd() {
+            if (!isVK) {
+                // Тестовый режим вне VK
+                giveAdReward();
+                return;
+            }
+
+            try {
+                showToast('🎬 Загрузка рекламы...');
+                await vkBridge.send('VKWebAppShowNativeAds', {
+                    ad_format: 'reward',
+                    use_waterfall: true
+                });
+                giveAdReward();
+            } catch (error) {
+                console.error('Ad error:', error);
+                showToast('❌ Реклама недоступна');
+            }
+        }
+
+        // Показ межстраничной рекламы
+        async function showInterstitialAd() {
+            if (!isVK) return;
+
+            try {
+                await vkBridge.send('VKWebAppShowNativeAds', {
+                    ad_format: 'interstitial',
+                    use_waterfall: true
+                });
+            } catch (error) {
+                console.error('Interstitial ad error:', error);
+            }
+        }
+
+        // Награда за просмотр рекламы
+        function giveAdReward() {
+            gameState.gems += 10;
+            gameState.clicks += 1000 * gameState.multiplier;
+            updateUI();
+            saveGame();
+            showToast('🎁 +10 💎 и +' + formatNumber(1000 * gameState.multiplier) + ' ⚡');
+        }
+
+        // Поделиться игрой с друзьями
+        async function shareToFriends() {
+            if (!isVK) {
+                showToast('📢 Функция работает в VK');
+                // Тестовый режим
+                gameState.gems += 5;
+                updateUI();
+                saveGame();
+                return;
+            }
+
+            try {
+                await vkBridge.send('VKWebAppShare', {
+                    link: 'https://vk.com/app' + VK_APP_ID
+                });
+                
+                // Награда за приглашение друга
+                gameState.gems += 5;
+                updateUI();
+                saveGame();
+                showToast('🎁 +5 💎 за приглашение!');
+            } catch (error) {
+                console.error('Share error:', error);
+            }
+        }
+
+        // Сохранение прогресса в VK Storage
+        async function saveToVKStorage() {
+            if (!isVK) return;
+
+            try {
+                await vkBridge.send('VKWebAppStorageSet', {
+                    key: 'keyboard_god_save',
+                    value: JSON.stringify(gameState)
+                });
+            } catch (error) {
+                console.error('Save error:', error);
+            }
+        }
+
+        // Загрузка прогресса из VK Storage
+        async function loadFromVKStorage() {
+            if (!isVK) return null;
+
+            try {
+                const result = await vkBridge.send('VKWebAppStorageGet', {
+                    keys: ['keyboard_god_save']
+                });
+                
+                if (result.keys && result.keys[0] && result.keys[0].value) {
+                    return JSON.parse(result.keys[0].value);
+                }
+            } catch (error) {
+                console.error('Load error:', error);
+            }
+            
+            return null;
+        }
+
+        // Игровое состояние
+        const gameState = {
+            clicks: 0,
+            gems: 0,
+            perSecond: 0,
+            multiplier: 1,
+            world: 1,
+            prestige: 0,
+            pets: {},
+            upgrades: {},
+            worlds: {1: true},
+            skins: {default: true},
+            currentSkin: 'default',
+            powerWordActive: false,
+            powerWordCooldown: false,
+            lastSave: Date.now()
+        };
+
+        // Данные игры
+        const petsData = [
+            { id: 'cat', name: '🐱 Кот', desc: '+1 клик/сек', baseCost: 50, cps: 1 },
+            { id: 'dog', name: '🐶 Собака', desc: '+5 кликов/сек', baseCost: 300, cps: 5 },
+            { id: 'dragon', name: '🐉 Дракон', desc: '+25 кликов/сек', baseCost: 2000, cps: 25 },
+            { id: 'phoenix', name: '🦅 Феникс', desc: '+100 кликов/сек', baseCost: 15000, cps: 100 },
+            { id: 'unicorn', name: '🦄 Единорог', desc: '+500 кликов/сек', baseCost: 100000, cps: 500 },
+            { id: 'god', name: '👼 Бог', desc: '+2500 кликов/сек', baseCost: 1000000, cps: 2500 }
+        ];
+
+        const upgradesData = [
+            { id: 'click1', name: '⚡ Сила клика', desc: '×2 к клику', cost: 100, multiplier: 2 },
+            { id: 'click2', name: '⚡⚡ Двойной клик', desc: '×2 к клику', cost: 500, multiplier: 2 },
+            { id: 'click3', name: '⚡⚡⚡ Тройной клик', desc: '×2 к клику', cost: 2500, multiplier: 2 },
+            { id: 'click4', name: '💥 Мощный клик', desc: '×3 к клику', cost: 15000, multiplier: 3 },
+            { id: 'click5', name: '🌟 Божественный клик', desc: '×5 к клику', cost: 100000, multiplier: 5 }
+        ];
+
+        const worldsData = [
+            { id: 1, name: '🌍 Земля', cost: 0, desc: 'Начальный мир' },
+            { id: 2, name: '🌕 Луна', cost: 10000, desc: '×1.5 ко всему' },
+            { id: 3, name: '🔴 Марс', cost: 100000, desc: '×2 ко всему' },
+            { id: 4, name: '🪐 Сатурн', cost: 1000000, desc: '×3 ко всему' },
+            { id: 5, name: '☀️ Солнце', cost: 10000000, desc: '×5 ко всему' }
+        ];
+
+        const skinsData = [
+            { id: 'default', name: '⌨️ Клавиатура', cost: 0, emoji: '⌨️', color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+            { id: 'fire', name: '🔥 Огненная', cost: 50, emoji: '🔥', color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
+            { id: 'ice', name: '❄️ Ледяная', cost: 100, emoji: '❄️', color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
+            { id: 'gold', name: '💰 Золотая', cost: 250, emoji: '💰', color: 'linear-gradient(135deg, #f6d365 0%, #fda085 100%)' },
+            { id: 'cosmic', name: '🌌 Космическая', cost: 500, emoji: '🌌', color: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)' },
+            { id: 'god', name: '✨ Божественная', cost: 1000, emoji: '✨', color: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)' }
+        ];
+
+        // Загрузка игры
+        async function loadGame() {
+            // Сначала пробуем из VK Storage
+            const vkSave = await loadFromVKStorage();
+            
+            if (vkSave) {
+                Object.assign(gameState, vkSave);
+                showToast('💾 Сохранение VK загружено');
+            } else {
+                // Загружаем из localStorage
+                const saved = localStorage.getItem('keyboardGod');
+                if (saved) {
+                    Object.assign(gameState, JSON.parse(saved));
+                }
+            }
+            
+            // Инициализация недостающих полей
+            if (!gameState.worlds) gameState.worlds = {1: true};
+            if (!gameState.skins) gameState.skins = {default: true};
+            if (!gameState.currentSkin) gameState.currentSkin = 'default';
+            
+            updateUI();
+            applySkin();
+        }
+
+        // Сохранение игры
+        function saveGame() {
+            gameState.lastSave = Date.now();
+            localStorage.setItem('keyboardGod', JSON.stringify(gameState));
+            saveToVKStorage();
+        }
+
+        // Обновление UI
+        function updateUI() {
+            document.getElementById('clicks').textContent = formatNumber(gameState.clicks);
+            document.getElementById('per-second').textContent = formatNumber(gameState.perSecond * getWorldMultiplier());
+            document.getElementById('gems').textContent = formatNumber(gameState.gems);
+            document.getElementById('world').textContent = gameState.world;
+            document.getElementById('prestige').textContent = gameState.prestige;
+        }
+
+        // Форматирование чисел
+        function formatNumber(num) {
+            if (num >= 1e12) return (num / 1e12).toFixed(1) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(1) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+            return Math.floor(num);
+        }
+
+        // Множитель мира
+        function getWorldMultiplier() {
+            const multipliers = {1: 1, 2: 1.5, 3: 2, 4: 3, 5: 5};
+            return multipliers[gameState.world] || 1;
+        }
+
+        // Применение скина
+        function applySkin() {
+            const skin = skinsData.find(s => s.id === gameState.currentSkin);
+            if (skin) {
+                const clicker = document.getElementById('clicker');
+                clicker.style.background = skin.color;
+                clicker.textContent = skin.emoji;
+            }
+        }
+
+        // Клик по кнопке
+        document.getElementById('clicker').addEventListener('click', (e) => {
+            const worldMult = getWorldMultiplier();
+            const powerMult = gameState.powerWordActive ? 3 : 1;
+            const clickValue = Math.floor(gameState.multiplier * worldMult * powerMult);
+            gameState.clicks += clickValue;
+            
+            // Анимация числа
+            const mainArea = document.querySelector('.main-area');
+            const mainRect = mainArea.getBoundingClientRect();
+            const number = document.createElement('div');
+            number.className = 'floating-number';
+            number.textContent = '+' + formatNumber(clickValue);
+            number.style.left = (e.clientX - mainRect.left) + 'px';
+            number.style.top = (e.clientY - mainRect.top) + 'px';
+            mainArea.appendChild(number);
+            
+            setTimeout(() => number.remove(), 1000);
+            
+            updateUI();
+        });
+
+        // Активация слова силы
+        document.getElementById('power-word').addEventListener('click', () => {
+            if (gameState.powerWordActive || gameState.powerWordCooldown) return;
+            activatePowerWord();
+        });
+
+        function activatePowerWord() {
+            if (gameState.powerWordActive || gameState.powerWordCooldown) return;
+            
+            gameState.powerWordActive = true;
+            document.getElementById('clicker').classList.add('power-active');
+            document.getElementById('power-word').classList.add('active');
+            document.getElementById('power-word').innerHTML = '✦ СЛОВО СИЛЫ: ×3 на 10с ✦';
+            
+            showToast('⚡ Слово силы активировано!');
+            
+            setTimeout(() => {
+                gameState.powerWordActive = false;
+                gameState.powerWordCooldown = true;
+                document.getElementById('clicker').classList.remove('power-active');
+                document.getElementById('power-word').classList.remove('active');
+                document.getElementById('power-word').innerHTML = '✦ СЛОВО СИЛЫ: перезарядка... ✦';
+                
+                // Перезарядка 60 секунд
+                setTimeout(() => {
+                    gameState.powerWordCooldown = false;
+                    document.getElementById('power-word').innerHTML = '✦ СЛОВО СИЛЫ: ×1 ✦';
+                }, 60000);
+            }, 10000);
+        }
+
+        // Автоматический доход
+        setInterval(() => {
+            if (gameState.perSecond > 0) {
+                const worldMult = getWorldMultiplier();
+                gameState.clicks += gameState.perSecond * worldMult;
+                updateUI();
+            }
+        }, 1000);
+
+        // Автосохранение каждые 30 секунд
+        setInterval(saveGame, 30000);
+
+        // Навигация
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const tabName = tab.dataset.tab;
+                if (tabName !== 'clicker') {
+                    openModal(tabName);
+                } else {
+                    closeAllModals();
+                }
+            });
+        });
+
+        // Модальные окна
+        function openModal(name) {
+            const modal = document.getElementById(name + '-modal');
+            modal.classList.add('active');
+            
+            if (name === 'pets') renderPets();
+            if (name === 'upgrades') renderUpgrades();
+            if (name === 'worlds') renderWorlds();
+            if (name === 'prestige') renderPrestige();
+            if (name === 'skins') renderSkins();
+        }
+
+        function closeAllModals() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+        }
+
+        document.querySelectorAll('.close-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.closest('.modal').classList.remove('active');
+                document.querySelector('.nav-tab[data-tab="clicker"]').click();
+            });
+        });
+
+        // Рендер питомцев
+        function renderPets() {
+            const list = document.getElementById('pets-list');
+            list.innerHTML = '';
+            
+            petsData.forEach(pet => {
+                const level = gameState.pets[pet.id] || 0;
+                const cost = Math.floor(pet.baseCost * Math.pow(1.15, level));
+                const canBuy = gameState.clicks >= cost;
+                
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-name">${pet.name}</div>
+                        <div class="item-desc">${pet.desc}</div>
+                        <div class="item-level">Уровень: ${level}</div>
+                    </div>
+                    <button class="buy-btn" ${!canBuy ? 'disabled' : ''}>
+                        ${formatNumber(cost)} ⚡
+                    </button>
+                `;
+                
+                card.querySelector('.buy-btn').addEventListener('click', () => {
+                    buyPet(pet.id, cost, pet.cps);
+                });
+                
+                list.appendChild(card);
+            });
+        }
+
+        // Покупка питомца
+        function buyPet(petId, cost, cps) {
+            if (gameState.clicks < cost) return;
+            
+            gameState.clicks -= cost;
+            gameState.pets[petId] = (gameState.pets[petId] || 0) + 1;
+            gameState.perSecond += cps;
+            
+            updateUI();
+            renderPets();
+            saveGame();
+            showToast('✅ Питомец куплен!');
+        }
+
+        // Рендер улучшений
+        function renderUpgrades() {
+            const list = document.getElementById('upgrades-list');
+            list.innerHTML = '';
+            
+            upgradesData.forEach(upgrade => {
+                const bought = gameState.upgrades[upgrade.id] || false;
+                const canBuy = !bought && gameState.clicks >= upgrade.cost;
+                
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-name">${upgrade.name}</div>
+                        <div class="item-desc">${upgrade.desc}</div>
+                        ${bought ? '<div class="item-level" style="color: #4caf50;">Куплено ✓</div>' : ''}
+                    </div>
+                    ${!bought ? `
+                        <button class="buy-btn" ${!canBuy ? 'disabled' : ''}>
+                            ${formatNumber(upgrade.cost)} ⚡
+                        </button>
+                    ` : ''}
+                `;
+                
+                if (!bought) {
+                    card.querySelector('.buy-btn').addEventListener('click', () => {
+                        buyUpgrade(upgrade.id, upgrade.cost, upgrade.multiplier);
+                    });
+                }
+                
+                list.appendChild(card);
+            });
+        }
+
+        // Покупка улучшения
+        function buyUpgrade(upgradeId, cost, multiplier) {
+            if (gameState.clicks < cost || gameState.upgrades[upgradeId]) return;
+            
+            gameState.clicks -= cost;
+            gameState.upgrades[upgradeId] = true;
+            gameState.multiplier *= multiplier;
+            
+            updateUI();
+            renderUpgrades();
+            saveGame();
+            showToast('✅ Улучшение куплено!');
+        }
+
+        // Рендер миров
+        function renderWorlds() {
+            const list = document.getElementById('worlds-list');
+            list.innerHTML = '';
+            
+            worldsData.forEach(world => {
+                const unlocked = gameState.worlds[world.id];
+                const canBuy = !unlocked && gameState.world === world.id - 1 && gameState.clicks >= world.cost;
+                
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-name">${world.name}</div>
+                        <div class="item-desc">${world.desc}</div>
+                        ${unlocked ? '<div class="item-level" style="color: #4caf50;">Открыто ✓</div>' : ''}
+                    </div>
+                    ${!unlocked ? `
+                        <button class="buy-btn" ${!canBuy ? 'disabled' : ''}>
+                            ${formatNumber(world.cost)} ⚡
+                        </button>
+                    ` : ''}
+                `;
+                
+                if (!unlocked) {
+                    card.querySelector('.buy-btn').addEventListener('click', () => {
+                        unlockWorld(world.id, world.cost);
+                    });
+                }
+                
+                list.appendChild(card);
+            });
+        }
+
+        // Открытие мира
+        function unlockWorld(worldId, cost) {
+            if (gameState.clicks < cost) return;
+            
+            gameState.clicks -= cost;
+            gameState.world = worldId;
+            gameState.worlds[worldId] = true;
+            
+            updateUI();
+            renderWorlds();
+            saveGame();
+            
+            showToast('🌍 Новый мир открыт!');
+            showInterstitialAd();
+        }
+
+        // Рендер престижа
+        function renderPrestige() {
+            const info = document.getElementById('prestige-info');
+            const prestigeGain = Math.floor(Math.sqrt(gameState.clicks / 1000000));
+            
+            info.innerHTML = `
+                <div class="item-card">
+                    <div class="item-info">
+                        <div class="item-name">🔄 Престиж</div>
+                        <div class="item-desc">Сбросить прогресс и получить бонусы</div>
+                        <div class="item-level">Текущий престиж: ${gameState.prestige}</div>
+                        <div class="item-level">Множитель: ×${1 + gameState.prestige}</div>
+                        <div class="item-level">Получите: +${prestigeGain} к престижу</div>
+                    </div>
+                    <button class="buy-btn" ${prestigeGain < 1 ? 'disabled' : ''}>
+                        Престиж
+                    </button>
+                </div>
+            `;
+            
+            info.querySelector('.buy-btn').addEventListener('click', () => {
+                doPrestige(prestigeGain);
+            });
+        }
+
+        // Выполнение престижа
+        function doPrestige(gain) {
+            if (gain < 1) return;
+            
+            if (!confirm('Вы уверены? Весь прогресс будет сброшен, но вы получите +' + gain + ' к престижу!')) return;
+            
+            gameState.prestige += gain;
+            gameState.clicks = 0;
+            gameState.perSecond = 0;
+            gameState.multiplier = 1 + gameState.prestige;
+            gameState.world = 1;
+            gameState.worlds = {1: true};
+            gameState.pets = {};
+            gameState.upgrades = {};
+            
+            updateUI();
+            saveGame();
+            
+            showToast('🎉 Престиж выполнен! Множитель: ×' + gameState.multiplier);
+        }
+
+        // Рендер скинов
+        function renderSkins() {
+            const list = document.getElementById('skins-list');
+            list.innerHTML = '';
+            
+            skinsData.forEach(skin => {
+                const owned = gameState.skins[skin.id];
+                const canBuy = !owned && gameState.gems >= skin.cost;
+                const isActive = gameState.currentSkin === skin.id;
+                
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.innerHTML = `
+                    <div class="skin-preview" style="background: ${skin.color};">
+                        ${skin.emoji}
+                    </div>
+                    <div class="item-info">
+                        <div class="item-name">${skin.name}</div>
+                        ${owned ? (isActive ? '<div class="item-level" style="color: #4caf50;">Активен ✓</div>' : '<div class="item-level">Куплен</div>') : ''}
+                    </div>
+                    ${owned ? (isActive ? '' : `<button class="buy-btn">Надеть</button>`) : `
+                        <button class="buy-btn" ${!canBuy ? 'disabled' : ''}>
+                            ${formatNumber(skin.cost)} 💎
+                        </button>
+                    `}
+                `;
+                
+                if (owned && !isActive) {
+                    card.querySelector('.buy-btn').addEventListener('click', () => {
+                        gameState.currentSkin = skin.id;
+                        applySkin();
+                        renderSkins();
+                        saveGame();
+                        showToast('✅ Скин надет!');
+                    });
+                } else if (!owned) {
+                    card.querySelector('.buy-btn').addEventListener('click', () => {
+                        buySkin(skin.id, skin.cost);
+                    });
+                }
+                
+                list.appendChild(card);
+            });
+        }
+
+        // Покупка скина
+        function buySkin(skinId, cost) {
+            if (gameState.gems < cost) return;
+            
+            gameState.gems -= cost;
+            gameState.skins[skinId] = true;
+            gameState.currentSkin = skinId;
+            
+            applySkin();
+            updateUI();
+            renderSkins();
+            saveGame();
+            showToast('🎨 Скин куплен!');
+        }
+
+        // Кнопки VK
+        document.getElementById('share-btn').addEventListener('click', shareToFriends);
+        document.getElementById('ad-btn').addEventListener('click', showRewardedAd);
+        document.getElementById('ad-banner').addEventListener('click', showRewardedAd);
+
+        // Инициализация игры
+        async function initGame() {
+            await initVK();
+            await loadGame();
+            
+            // Скрываем экран загрузки
+            document.getElementById('loading').style.display = 'none';
+            
+            // Активируем баннер рекламы через 10 секунд
+            setTimeout(() => {
+                document.getElementById('ad-banner').classList.add('active');
+            }, 10000);
+        }
+
+        // Запуск игры
+        initGame();
+
+        // Сохранение при закрытии
+        window.addEventListener('beforeunload', saveGame);
+        
+        // Сохранение при сворачивании (для VK)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                saveGame();
+            }
+        });
+    </script>
+</body>
+</html>
